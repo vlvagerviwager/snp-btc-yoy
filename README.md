@@ -78,7 +78,7 @@ bunx --bun skills add addyosmani/agent-skills --agent opencode --all -y
 ## Tests & CI
 
 - `site/tests/`: 5 files, 12 tests: 3 charts render, non-empty, year filter, theme toggle, normalize unit.
-- `.github/workflows/ci.yml`: runs on push/PR to `main`: typecheck + tests + build, deploys `site/dist` to GitHub Pages on `main`.
+- `.github/workflows/ci.yml`: runs on push/PR to `main`: typecheck + tests + build, deploys `site/dist` to GitHub Pages on `main`. Run it manually (Actions → `ci` → Run workflow) to re-publish the current `main` without waiting for the next data fetch, e.g. after a transient Pages deployment failure.
 
 ## Screenshots
 

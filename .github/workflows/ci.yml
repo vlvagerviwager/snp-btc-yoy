@@ -5,6 +5,7 @@ on:
     branches: [master, main]
   pull_request:
     branches: [master, main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,16 +28,21 @@ jobs:
           path: site/dist
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build-and-test
     runs-on: ubuntu-latest
+    # GitHub recommends serializing Pages deployments so that a push-triggered
+    # deploy cannot race the daily update-data deploy.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -46,5 +52,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        # Page deployments occasionally fail transiently on GitHub's side
+        # ("Deployment failed, try again later."), so retry once instead of
+        # leaving the site stale until the next scheduled run.
+        continue-on-error: true
+      - name: Wait before retrying deployment
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: Retry GitHub Pages deployment
+        id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
